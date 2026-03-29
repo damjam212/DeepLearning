@@ -1,0 +1,104 @@
+\documentclass[12pt,a4paper]{article}
+
+% Pakiety językowe i czcionki
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[polish]{babel}
+
+% Pakiety do grafiki, tabel i matematyki
+\usepackage{graphicx}
+\usepackage{geometry}
+\usepackage{float}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{hyperref}
+
+% Ustawienia marginesów
+\geometry{a4paper, margin=2.5cm}
+
+\title{Plan projektu 1}
+\author{Damian Kąkol\\Jakub Kępka}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+\tableofcontents
+\newpage
+
+\section{Porównanie architektur sieci neuronowych}
+Zgodnie z wymaganiami projektu, przetestowane i porównane zostaną dwie różne architektury sieci neuronowych: klasyczny model splotowy (ResNet) oraz model nowoczesny (ConvNeXt).
+
+\subsection{Architektura ResNet (Baseline)}
+Jako klasyczny punkt odniesienia wykorzystana zostanie architektura \textit{ResNet} (Residual Network). Jej kluczową cechą są połączenia skrótowe (\textit{skip connections}), które pozwalają na trening głębokich sieci poprzez eliminację problemu zanikającego gradientu. 
+
+\subsection{Architektura ConvNeXt}
+\textit{ConvNeXt} to nowoczesna sieć splotowa, która adaptuje rozwiązania z modeli typu \textit{Vision Transformer} (ViT). Zaimplementowana zostanie w celu zbadania wydajności nowoczesnych bloków konwolucyjnych w zadaniu klasyfikacji CINIC-10.
+
+\subsubsection{Kluczowe cechy bloku ConvNeXt}
+Konstrukcja modelu opiera się na kilku innowacjach:
+\begin{itemize}
+    \item \textbf{Makro-struktura:} Wykorzystanie splotów rozdzielnych głębokościowo (\textit{Depthwise Convolutions}) oraz struktury \textit{Inverted Bottleneck}.
+    \item \textbf{Duże pole widzenia:} Zastosowanie jąder splotu o rozmiarze $7 \times 7$.
+    \item \textbf{Nowoczesna mikrostruktura:} Zastąpienie \textit{Batch Normalization} przez \textit{Layer Normalization} oraz wykorzystanie funkcji aktywacji \textit{GELU}.
+\end{itemize}
+
+\section{Wpływ hiperparametrów}
+\subsection{Hiperparametry procesu uczenia}
+Zbadany zostanie wpływ następujących parametrów na stabilność modelu ConvNeXt:
+\begin{itemize}
+    \item \textbf{Współczynnik uczenia (Learning Rate):} Testy zakresu $10^{-2}$ -- $10^{-4}$ z użyciem harmonogramu \textit{cosine decay}.
+    \item \textbf{Rozmiar paczki (Batch Size):} Ewaluacja wartości $32, 64, 128$.
+\end{itemize}
+
+\subsection{Hiperparametry regularyzacji}
+\begin{itemize}
+    \item \textbf{Stochastic Depth (Drop Path):} Losowe pomijanie bloków sieci (zakres $p \in [0.1, 0.3]$).
+    \item \textbf{Zanik wag (Weight Decay):} Regularyzacja L2 w optymalizatorze AdamW ($0.01, 0.05$).
+\end{itemize}
+
+\section{Augmentacja danych}
+\subsection{Standardowe operacje}
+Zastosowane zostaną trzy techniki podstawowe: \textbf{Horizontal Flip}, \textbf{Gaussian Noise} oraz \textbf{Perspective Transform}. 
+
+\subsection{Zaawansowane techniki augmentacji}
+Zastosowana zostanie technika \textit{AutoAugment} (polityka CIFAR-10).
+
+\subsection{Uczenie z małą liczbą próbek (Few-Shot Learning)}
+W scenariuszu skrajnego niedoboru danych zaimplementowana zostanie \textit{Sieć Prototypowa}. Model ten mapuje obrazy do przestrzeni osadzeń, w której klasyfikacja odbywa się poprzez wyznaczenie odległości euklidesowej od \textbf{prototypu klasy} ($c_k$), będącego wektorem średnim reprezentacji klasy w zbiorze wsparcia:
+\[ c_k = \frac{1}{|S_k|} \sum_{(x_i, y_i) \in S_k} f_{\theta}(x_i) \]
+
+\subsection{Architektura Sieci Prototypowej}
+Zaimplementowana Sieć Prototypowa będzie składać się z dwóch głównych modułów funkcjonalnych:
+\begin{itemize}
+    \item \textbf{Koder cech (\textit{Embedding Encoder}):} Moduł odpowiedzialny za transformację obrazu wejściowego o wymiarach $32 \times 32$ do gęstego wektora cech (embeddingu). Jako koder wykorzystana zostanie uproszczona wersja architektury splotowej lub ResNet, pozbawiona końcowej warstwy klasyfikacyjnej (\textit{Softmax}).
+    \item \textbf{Moduł metryczny:} Warstwa bezparametrowa, która oblicza prawdopodobieństwo przynależności obrazu zapytania (\textit{query}) do danej klasy na podstawie odległości euklidesowej $d$ od obliczonych prototypów:
+    \[ p(y=k|x) = \frac{\exp(-d(f_{\theta}(x), c_k))}{\sum_{k'} \exp(-d(f_{\theta}(x), c_{k'}))} \]
+\end{itemize}
+
+
+
+\section{Plan eksperymentów}
+\begin{enumerate}
+    \item \textbf{Etap I: Model bazowy:} Porównanie ResNet i ConvNeXt na pełnym zbiorze danych.
+    \item \textbf{Etap II: Optymalizacja:} Tuning hiperparametrów dla architektury ConvNeXt.
+    \item \textbf{Etap III: Augmentacja:} Testy technik standardowych i zaawansowanych.
+    \item \textbf{Etap IV: Few-Shot Learning:} Implementacja Sieci Prototypowej na zbiorze $K$-shot i porównanie jej z wynikami modelu pełnowymiarowego.
+\end{enumerate}
+
+\begin{table}[H]
+\centering
+\caption{Planowana macierz eksperymentów}
+\label{tab:eksperymenty}
+\begin{tabular}{@{}llll@{}}
+\toprule
+\textbf{Eksperyment} & \textbf{Zbiór danych} & \textbf{Architektura} & \textbf{Opis/Techniki} \\ \midrule
+1. Baseline & Pełny CINIC-10 & ResNet vs ConvNeXt & Porównanie architektur \\
+2. Optymalizacja & Pełny CINIC-10 & ConvNeXt-T & Tuning LR, Batch, Reg. \\
+3. Augmentacja & Pełny CINIC-10 & ConvNeXt-T & Std. + AutoAugment \\
+4. Few-Shot Ded. & Redukcja $K$-shot & Prototypical Net & Metric Learning \\ \bottomrule
+\end{tabular}
+\end{table}
+
+\end{document}

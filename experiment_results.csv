@@ -1,0 +1,7 @@
+Experiment,model,lr,batch_size,weight_decay,aug_type,dropout,Accuracy,stochastic_depth
+1. Baseline: ResNet,resnet,0.002,64,0.1,none,0.4,70.91%,
+1. Baseline: ConvNeXt,convnext,0.002,64,0.1,none,,70.06%,0.5
+2. Optymalizacja: LR/Batch,convnext,0.0003,128,0.1,none,,63.62%,0.5
+2. Regularyzacja: Max WD/DP,convnext,0.0003,128,0.15,none,,64.91%,0.6
+3. Augmentacja: Standardowa,convnext,0.0003,128,0.15,standard,,57.03%,0.6
+3. Augmentacja: AutoAugment,convnext,0.0003,128,0.15,advanced,,66.72%,0.6
