@@ -16,7 +16,7 @@ def set_seed(seed=42):
     torch.cuda.manual_seed_all(seed)
     torch.backends.cudnn.deterministic = True
     torch.backends.cudnn.benchmark = False
-    print(f">>> Ustawiono ziarno deterministyczne: {seed}")
+    print(f">>> Deterministic seed set to: {seed}")
 
 def get_metrics(all_labels, all_preds):
     precision, recall, f1, _ = precision_recall_fscore_support(all_labels, all_preds, average='macro', zero_division=0)
@@ -31,25 +31,22 @@ def train_model(model, train_loader, valid_loader, epochs=1, lr=1e-3, weight_dec
     model = model.to(device)
     
     total, trainable = count_parameters(model)
-    print(f"Liczba parametrów modelu: {total:,}")
-    print(f"Liczba trenowalnych parametrów: {trainable:,}")
+    print(f"Model parameters: {total:,}")
+    print(f"Trainable parameters: {trainable:,}")
     print("-" * 30)
 
     criterion = nn.CrossEntropyLoss(label_smoothing=label_smoothing)
     optimizer = AdamW(model.parameters(), lr=lr, weight_decay=weight_decay)
     
-    # Scheduler for the main training phase (after warmup)
     main_epochs = epochs - warmup_epochs
     scheduler = CosineAnnealingLR(optimizer, T_max=main_epochs) if main_epochs > 0 else None
     
-    best_acc = 0.0
     history = []
     
     for epoch in range(epochs):
         epoch_metrics = {"epoch": epoch + 1}
         print(f"Epoch {epoch+1}/{epochs}")
         
-        # Linear Warmup
         if epoch < warmup_epochs:
             warmup_lr = (epoch + 1) / warmup_epochs * lr
             for param_group in optimizer.param_groups:
@@ -96,7 +93,6 @@ def train_model(model, train_loader, valid_loader, epochs=1, lr=1e-3, weight_dec
             "train_f1": train_f1
         })
         
-        # Validation
         val_loss, val_acc, val_prec, val_rec, val_f1 = evaluate(model, valid_loader, criterion, device=device)
         print(f"Val Loss: {val_loss:.4f} Acc: {val_acc*100:.2f}% F1: {val_f1:.4f}")
         
@@ -110,7 +106,6 @@ def train_model(model, train_loader, valid_loader, epochs=1, lr=1e-3, weight_dec
         
         history.append(epoch_metrics)
         
-        # Step scheduler only after warmup
         if scheduler and epoch >= warmup_epochs:
             scheduler.step()
             
@@ -139,6 +134,3 @@ def evaluate(model, loader, criterion, device='cpu'):
     val_prec, val_rec, val_f1 = get_metrics(all_labels, all_preds)
     
     return val_loss, val_acc, val_prec, val_rec, val_f1
-
-if __name__ == "__main__":
-    print("Testing train script logic locally...")

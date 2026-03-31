@@ -124,19 +124,23 @@ class ConvNeXtBlock(nn.Module):
         return x
 
 class ConvNeXtModel(nn.Module):
-    """Ultra-light ConvNeXt (approx 0.4M params) with drop path"""
+    """ConvNeXt (approx 2.7M params) to match WideResNet-16-4 complexity"""
     def __init__(self, num_classes=10, drop_path_rate=0.4):
         super().__init__()
         self.downsample_layers = nn.ModuleList()
+        # Initial channels set to 40 to match target parameter count
+        base_dims = [40, 80, 160, 320]
+        
         stem = nn.Sequential(
-            nn.Conv2d(3, 24, kernel_size=3, stride=1, padding=1),
-            LayerNorm(24, eps=1e-6, data_format="channels_first")
+            nn.Conv2d(3, base_dims[0], kernel_size=3, stride=1, padding=1),
+            LayerNorm(base_dims[0], eps=1e-6, data_format="channels_first")
         )
         self.downsample_layers.append(stem)
+        
         for i in range(3):
             downsample_layer = nn.Sequential(
-                    LayerNorm(24 * (2**i), eps=1e-6, data_format="channels_first"),
-                    nn.Conv2d(24 * (2**i), 24 * (2**(i+1)), kernel_size=2, stride=2),
+                    LayerNorm(base_dims[i], eps=1e-6, data_format="channels_first"),
+                    nn.Conv2d(base_dims[i], base_dims[i+1], kernel_size=2, stride=2),
             )
             self.downsample_layers.append(downsample_layer)
 
@@ -144,12 +148,12 @@ class ConvNeXtModel(nn.Module):
         dp_rates=[x.item() for x in torch.linspace(0, drop_path_rate, 4)] 
         for i in range(4):
             stage = nn.Sequential(
-                *[ConvNeXtBlock(dim=24 * (2**i), drop_path=dp_rates[i]) for j in range(2)]
+                *[ConvNeXtBlock(dim=base_dims[i], drop_path=dp_rates[i]) for j in range(2)]
             )
             self.stages.append(stage)
 
-        self.norm = nn.LayerNorm(192, eps=1e-6)
-        self.head = nn.Linear(192, num_classes)
+        self.norm = nn.LayerNorm(base_dims[-1], eps=1e-6)
+        self.head = nn.Linear(base_dims[-1], num_classes)
 
     def forward(self, x):
         for i in range(4):
